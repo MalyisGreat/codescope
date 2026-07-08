@@ -58,7 +58,8 @@ async function main() {
   const ms = Date.now() - started;
 
   console.log(
-    `  ${graph.stats.files} files · ${graph.stats.edges} dependencies · ${graph.stats.loc.toLocaleString()} lines  (${ms}ms)`
+    `  ${graph.stats.files} files · ${graph.stats.fileEdges} dependencies · ${graph.stats.loc.toLocaleString()} lines\n` +
+      `  ${graph.stats.symbols} symbols · ${graph.stats.calls} calls  (${ms}ms)`
   );
 
   if (graph.stats.files === 0) {

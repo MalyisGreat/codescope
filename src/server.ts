@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import type { AtlasGraph } from "./graph.js";
+import type { AtlasPayload } from "./graph.js";
 
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -23,7 +23,7 @@ export interface ServeResult {
   close: () => void;
 }
 
-export function serve(graph: AtlasGraph, port: number): Promise<ServeResult> {
+export function serve(graph: AtlasPayload, port: number): Promise<ServeResult> {
   const graphJson = JSON.stringify(graph);
 
   const server = http.createServer((req, res) => {

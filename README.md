@@ -29,12 +29,14 @@ of grepping for them.
 
 ## Features
 
-- 🗺️ **Instant dependency map** — every source file as a node, every import as an edge.
-- 🔎 **Click to understand** — select any file to see what it imports, who depends on it, and the symbols it exports.
-- 🎯 **Filter** — type to highlight files by path.
-- 📏 **Size = weight** — nodes scale with lines of code; color groups by top-level folder.
-- 🔌 **Real resolution** — powered by [`ts-morph`](https://github.com/dsherret/ts-morph) / the TypeScript compiler, so `import` paths resolve accurately (`.ts`, `.tsx`, `.js`, `.jsx`, ESM & CJS).
+- 🗺️ **Two views, one map** — toggle between a **file dependency graph** (files ↔ imports) and a **symbol call graph** (functions/classes/methods ↔ calls).
+- 🧠 **Real call graph** — functions, methods, classes and arrow-function consts as nodes; calls and `new` instantiations as edges, resolved through the **TypeScript type checker** (follows imports and aliases — not regex guessing).
+- 🔎 **Click to understand** — select any node to see what it calls, who calls it, where it's declared, and what a file imports/exports.
+- 🎯 **Filter** — type to highlight nodes by name or path.
+- 📏 **Size = weight** — nodes scale with size; files color by folder, symbols color by kind.
+- 🔌 **Accurate resolution** — powered by [`ts-morph`](https://github.com/dsherret/ts-morph) (`.ts`, `.tsx`, `.js`, `.jsx`, ESM & CJS).
 - 🏠 **100% local** — your code never leaves your machine. No telemetry, no network calls.
+- ⚡ **Fast** — maps a 387-file / 81k-line project (functions, classes, calls and all) in ~4s.
 
 ## Usage
 
@@ -74,10 +76,11 @@ server, no database, no build step in your project.
 
 ## Roadmap
 
-`codeatlas` today maps the **file-level** dependency graph. Next up, going deeper
-toward what made Sourcetrail special:
+`codeatlas` maps both the **file dependency graph** and the **symbol call graph**.
+Next up, going deeper toward what made Sourcetrail special:
 
-- [ ] **Symbol-level call graph** — functions/classes as nodes, calls & references as edges
+- [x] **Symbol-level call graph** — functions/classes/methods as nodes, calls & `new` as edges
+- [ ] **Reference edges** — variable/type usages, not just calls
 - [ ] **Cycle detection** — surface circular dependencies
 - [ ] **Path-alias / `tsconfig` `paths` resolution**
 - [ ] **"Focus" mode** — isolate one file's full transitive neighborhood
