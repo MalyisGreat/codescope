@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>codeatlas</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/vendor/cytoscape.min.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <div class="brand">code<span>atlas</span></div>
+        <input id="search" type="search" placeholder="Filter files…" autocomplete="off" />
+        <div id="stats" class="stats"></div>
+      </header>
+
+      <main id="stage">
+        <div id="cy"></div>
+        <aside id="panel" class="panel hidden">
+          <button id="panel-close" aria-label="Close">×</button>
+          <div id="panel-body"></div>
+        </aside>
+      </main>
+    </div>
+    <script src="/app.js"></script>
+  </body>
+</html>

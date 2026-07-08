@@ -1,0 +1,103 @@
+# codeatlas
+
+**See any TypeScript/JavaScript codebase as an interactive map.**
+
+Point it at a repo, get an instant, explorable graph of every file and how they
+depend on each other — running locally in your browser. No accounts, no cloud, no
+config.
+
+```bash
+npx codeatlas
+```
+
+That's it. It scans the current directory and opens the map in your browser.
+
+---
+
+## Why
+
+[**Sourcetrail**](https://github.com/CoatiSoftware/Sourcetrail) — the beloved
+interactive source explorer — was **archived in 2021**.
+[**CodeSee**](https://www.codesee.io/), the VC-backed "codebase maps" product,
+**shut down in 2024**. Both of the best "just show me how this codebase fits
+together" tools are gone, right as AI-assisted development makes landing in
+unfamiliar code the norm.
+
+`codeatlas` brings that capability back as a small, local, zero-config CLI —
+built on the TypeScript compiler, so it understands your imports for real instead
+of grepping for them.
+
+## Features
+
+- 🗺️ **Instant dependency map** — every source file as a node, every import as an edge.
+- 🔎 **Click to understand** — select any file to see what it imports, who depends on it, and the symbols it exports.
+- 🎯 **Filter** — type to highlight files by path.
+- 📏 **Size = weight** — nodes scale with lines of code; color groups by top-level folder.
+- 🔌 **Real resolution** — powered by [`ts-morph`](https://github.com/dsherret/ts-morph) / the TypeScript compiler, so `import` paths resolve accurately (`.ts`, `.tsx`, `.js`, `.jsx`, ESM & CJS).
+- 🏠 **100% local** — your code never leaves your machine. No telemetry, no network calls.
+
+## Usage
+
+```bash
+# map the current directory
+npx codeatlas
+
+# map a specific project
+npx codeatlas ./path/to/project
+
+# pick a port, don't auto-open a browser, and dump the graph as JSON
+npx codeatlas . --port 5000 --no-open --out graph.json
+```
+
+| Option | Description |
+| --- | --- |
+| `dir` | Project directory to map (default: current directory) |
+| `-p, --port <n>` | Port for the local viewer (default: `4000`) |
+| `-o, --out <file>` | Also write the raw graph to a JSON file |
+| `--no-open` | Don't open the browser automatically |
+| `-h, --help` | Show help |
+
+## Install globally (optional)
+
+```bash
+npm install -g codeatlas
+codeatlas
+```
+
+## How it works
+
+`codeatlas` loads your project with the TypeScript compiler API (via `ts-morph`),
+walks every source file, and resolves each `import` / `export ... from` to the
+file it actually points at. The result is a directed graph you explore in a local
+web viewer rendered with [Cytoscape.js](https://js.cytoscape.org/). No language
+server, no database, no build step in your project.
+
+## Roadmap
+
+`codeatlas` today maps the **file-level** dependency graph. Next up, going deeper
+toward what made Sourcetrail special:
+
+- [ ] **Symbol-level call graph** — functions/classes as nodes, calls & references as edges
+- [ ] **Cycle detection** — surface circular dependencies
+- [ ] **Path-alias / `tsconfig` `paths` resolution**
+- [ ] **"Focus" mode** — isolate one file's full transitive neighborhood
+- [ ] **Export to PNG / SVG** for docs and PRs
+- [ ] **Monorepo / package boundaries**
+
+Ideas and PRs welcome — see below.
+
+## Contributing
+
+```bash
+git clone <this-repo>
+cd codeatlas
+npm install
+npm run dev -- .        # run against codeatlas itself
+```
+
+The codebase is small and deliberately dependency-light. Good first issues will
+be labeled `good first issue`.
+
+## License
+
+[MIT](./LICENSE)

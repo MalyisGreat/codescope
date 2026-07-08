@@ -1,0 +1,46 @@
+{
+  "name": "codeatlas",
+  "version": "0.1.0",
+  "description": "See any TypeScript/JavaScript codebase as an interactive map. A local, zero-config successor to Sourcetrail.",
+  "type": "module",
+  "bin": {
+    "codeatlas": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "web"
+  ],
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "build": "tsup",
+    "start": "node dist/cli.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "codebase",
+    "visualization",
+    "dependency-graph",
+    "call-graph",
+    "typescript",
+    "sourcetrail",
+    "code-map",
+    "static-analysis",
+    "developer-tools"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cytoscape": "^3.30.2",
+    "open": "^10.1.0",
+    "ts-morph": "^23.0.0"
+  },
+  "devDependencies": {
+    "@types/cytoscape": "^3.21.9",
+    "@types/node": "^22.5.0",
+    "tsup": "^8.2.4",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4"
+  }
+}
