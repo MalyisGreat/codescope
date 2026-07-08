@@ -40,6 +40,21 @@ export function serve(graph: AtlasPayload, port: number): Promise<ServeResult> {
       return;
     }
 
+    if (url === "/vendor/layout-base.js") {
+      sendFile(res, require.resolve("layout-base/layout-base.js"));
+      return;
+    }
+
+    if (url === "/vendor/cose-base.js") {
+      sendFile(res, require.resolve("cose-base/cose-base.js"));
+      return;
+    }
+
+    if (url === "/vendor/cytoscape-fcose.js") {
+      sendFile(res, require.resolve("cytoscape-fcose/cytoscape-fcose.js"));
+      return;
+    }
+
     const rel = url === "/" ? "index.html" : url.replace(/^\/+/, "");
     const filePath = path.join(WEB_DIR, rel);
     // Prevent path traversal outside WEB_DIR.

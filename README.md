@@ -31,8 +31,11 @@ of grepping for them.
 
 - 🗺️ **Two views, one map** — toggle between a **file dependency graph** (files ↔ imports) and a **symbol call graph** (functions/classes/methods ↔ calls).
 - 🧠 **Real call graph** — functions, methods, classes and arrow-function consts as nodes; calls and `new` instantiations as edges, resolved through the **TypeScript type checker** (follows imports and aliases — not regex guessing).
-- 🔎 **Click to understand** — select any node to see what it calls, who calls it, where it's declared, and what a file imports/exports.
-- 🎯 **Filter** — type to highlight nodes by name or path.
+- 🔁 **Find circular dependencies** — one click highlights every dependency cycle (Tarjan SCC).
+- 🔎 **Click to understand** — select any node to see what it calls, who calls it, where it's declared, and what a file imports/exports — then **Open in VS Code** at that line.
+- ♿ **Accessible** — a searchable, keyboard-navigable sidebar (the graph canvas alone isn't screen-reader friendly), ARIA roles, visible focus, and reduced-motion support.
+- 🌗 **Light & dark themes** — follows your system preference, with a toggle.
+- 🎯 **Filter** — type to highlight nodes by name or path; `/` to search, `F` to fit.
 - 📏 **Size = weight** — nodes scale with size; files color by folder, symbols color by kind.
 - 🔌 **Accurate resolution** — powered by [`ts-morph`](https://github.com/dsherret/ts-morph) (`.ts`, `.tsx`, `.js`, `.jsx`, ESM & CJS).
 - 🏠 **100% local** — your code never leaves your machine. No telemetry, no network calls.
@@ -80,8 +83,9 @@ server, no database, no build step in your project.
 Next up, going deeper toward what made Sourcetrail special:
 
 - [x] **Symbol-level call graph** — functions/classes/methods as nodes, calls & `new` as edges
+- [x] **Cycle detection** — surface circular dependencies
+- [x] **Light & dark themes** + accessible keyboard sidebar
 - [ ] **Reference edges** — variable/type usages, not just calls
-- [ ] **Cycle detection** — surface circular dependencies
 - [ ] **Path-alias / `tsconfig` `paths` resolution**
 - [ ] **"Focus" mode** — isolate one file's full transitive neighborhood
 - [ ] **Export to PNG / SVG** for docs and PRs

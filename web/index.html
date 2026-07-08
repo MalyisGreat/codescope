@@ -6,23 +6,58 @@
     <title>codescope</title>
     <link rel="stylesheet" href="/style.css" />
     <script src="/vendor/cytoscape.min.js"></script>
+    <script src="/vendor/layout-base.js"></script>
+    <script src="/vendor/cose-base.js"></script>
+    <script src="/vendor/cytoscape-fcose.js"></script>
   </head>
   <body>
     <div id="app">
       <header id="topbar">
         <div class="brand">code<span>scope</span></div>
-        <div id="toggle" class="toggle">
-          <button data-view="files" class="active">Files</button>
-          <button data-view="symbols">Symbols</button>
+
+        <div id="toggle" class="toggle" role="group" aria-label="Graph view">
+          <button data-view="files" class="active" aria-pressed="true">Files</button>
+          <button data-view="symbols" aria-pressed="false">Symbols</button>
         </div>
-        <input id="search" type="search" placeholder="Filter…" autocomplete="off" />
-        <div id="stats" class="stats"></div>
+
+        <input
+          id="search"
+          type="search"
+          placeholder="Filter…  ( / )"
+          autocomplete="off"
+          aria-label="Filter nodes"
+        />
+
+        <div class="tools" role="group" aria-label="Tools">
+          <button id="btn-cycles" class="tool" aria-pressed="false" title="Highlight circular dependencies">
+            Cycles
+          </button>
+          <button id="btn-fit" class="tool" title="Fit graph to screen (F)">Fit</button>
+          <button id="btn-theme" class="tool" title="Toggle light / dark theme" aria-label="Toggle theme">
+            <span aria-hidden="true">🌙</span>
+          </button>
+        </div>
+
+        <div id="stats" class="stats" aria-live="polite"></div>
       </header>
 
       <main id="stage">
-        <div id="cy"></div>
-        <aside id="panel" class="panel hidden">
-          <button id="panel-close" aria-label="Close">×</button>
+        <nav id="sidebar" aria-label="Node list">
+          <div id="sidebar-head">
+            <span id="sidebar-title">Files</span>
+            <span id="sidebar-count" class="muted"></span>
+          </div>
+          <ul id="node-list" role="listbox" aria-label="Nodes" tabindex="0"></ul>
+        </nav>
+
+        <div id="graph-wrap">
+          <div id="cy" role="application" aria-label="Interactive code graph"></div>
+          <div id="loading" class="loading">Building map…</div>
+          <div id="banner" class="banner hidden" role="status"></div>
+        </div>
+
+        <aside id="panel" class="panel hidden" aria-label="Details" tabindex="-1">
+          <button id="panel-close" aria-label="Close details">×</button>
           <div id="panel-body"></div>
         </aside>
       </main>

@@ -1,16 +1,34 @@
-/* global cytoscape */
+/* global cytoscape, cytoscapeFcose */
 (async function () {
   const payload = await (await fetch("/graph.json")).json();
+  const root = payload.root;
 
+  // ---- theme ---------------------------------------------------------
+  const THEME_KEY = "codescope-theme";
+  const themeIcon = document.querySelector("#btn-theme span");
+  const savedTheme = localStorage.getItem(THEME_KEY);
+  if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+
+  const cssVar = (n) =>
+    getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const currentTheme = () =>
+    document.documentElement.getAttribute("data-theme") ||
+    (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  function syncThemeIcon() {
+    themeIcon.textContent = currentTheme() === "dark" ? "🌙" : "☀️";
+  }
+  syncThemeIcon();
+
+  // ---- colors --------------------------------------------------------
   const dirPalette = [
-    "#58a6ff", "#7ee787", "#f778ba", "#ffa657", "#a5d6ff",
-    "#d2a8ff", "#ff7b72", "#79c0ff", "#56d364", "#e3b341",
+    "#3b82f6", "#22c55e", "#ec4899", "#f59e0b", "#06b6d4",
+    "#a855f7", "#ef4444", "#14b8a6", "#84cc16", "#eab308",
   ];
   const kindColor = {
-    function: "#58a6ff",
-    method: "#7ee787",
-    class: "#ffa657",
-    variable: "#d2a8ff",
+    function: "#3b82f6",
+    method: "#22c55e",
+    class: "#f59e0b",
+    variable: "#a855f7",
   };
   const kindShape = {
     function: "ellipse",
@@ -18,17 +36,31 @@
     class: "round-rectangle",
     variable: "diamond",
   };
-
-  // Assign a stable color per top-level directory (used in Files view).
   const groups = [...new Set(payload.files.nodes.map((n) => n.group))].sort();
   const groupColor = {};
   groups.forEach((g, i) => (groupColor[g] = dirPalette[i % dirPalette.length]));
 
-  const cy = cytoscape({
-    container: document.getElementById("cy"),
-    minZoom: 0.05,
-    maxZoom: 3,
-    style: [
+  // ---- layout engine (fcose if available, else cose) -----------------
+  let layoutName = "cose";
+  try {
+    if (window.cytoscapeFcose) {
+      cytoscape.use(window.cytoscapeFcose);
+      layoutName = "fcose";
+    }
+  } catch (_) {
+    /* fall back to cose */
+  }
+  const layoutOptions = () =>
+    layoutName === "fcose"
+      ? { name: "fcose", animate: false, quality: "default", nodeSeparation: 90, idealEdgeLength: 90, nodeRepulsion: 6000 }
+      : { name: "cose", animate: false, nodeRepulsion: 7000, idealEdgeLength: 80, gravity: 0.3 };
+
+  function buildStyle() {
+    const edge = cssVar("--edge") || "#30363d";
+    const danger = cssVar("--danger") || "#ff7b72";
+    const label = cssVar("--text") || "#c9d1d9";
+    const accent = cssVar("--accent") || "#58a6ff";
+    return [
       {
         selector: "node",
         style: {
@@ -37,7 +69,7 @@
           width: "data(size)",
           height: "data(size)",
           label: "data(label)",
-          color: "#c9d1d9",
+          color: label,
           "font-size": 9,
           "text-valign": "bottom",
           "text-margin-y": 3,
@@ -49,54 +81,70 @@
         selector: "edge",
         style: {
           width: 1,
-          "line-color": "#30363d",
-          "target-arrow-color": "#30363d",
+          "line-color": edge,
+          "target-arrow-color": edge,
           "target-arrow-shape": "triangle",
           "arrow-scale": 0.7,
           "curve-style": "straight",
-          opacity: 0.5,
+          opacity: 0.55,
         },
       },
       { selector: "edge[kind = 'reexport']", style: { "line-style": "dashed" } },
-      { selector: "edge[kind = 'new']", style: { "line-color": "#ffa657", "target-arrow-color": "#ffa657" } },
       { selector: ".faded", style: { opacity: 0.05, "text-opacity": 0.05 } },
-      { selector: "node.highlight", style: { "border-width": 3, "border-color": "#ffffff" } },
+      { selector: "node.highlight", style: { "border-width": 3, "border-color": accent } },
       {
         selector: "edge.highlight",
-        style: { "line-color": "#58a6ff", "target-arrow-color": "#58a6ff", opacity: 1, width: 2 },
+        style: { "line-color": accent, "target-arrow-color": accent, opacity: 1, width: 2 },
       },
-    ],
+      { selector: "node.cycle", style: { "border-width": 3, "border-color": danger } },
+      {
+        selector: "edge.cycle",
+        style: { "line-color": danger, "target-arrow-color": danger, opacity: 1, width: 2 },
+      },
+    ];
+  }
+
+  const cy = cytoscape({
+    container: document.getElementById("cy"),
+    minZoom: 0.05,
+    maxZoom: 3,
+    style: buildStyle(),
   });
 
+  // ---- DOM refs ------------------------------------------------------
   const stats = document.getElementById("stats");
   const search = document.getElementById("search");
   const panel = document.getElementById("panel");
   const panelBody = document.getElementById("panel-body");
-  document.getElementById("panel-close").onclick = () => {
-    panel.classList.add("hidden");
-    clearHighlight();
-  };
+  const list = document.getElementById("node-list");
+  const sidebarTitle = document.getElementById("sidebar-title");
+  const sidebarCount = document.getElementById("sidebar-count");
+  const loading = document.getElementById("loading");
+  const banner = document.getElementById("banner");
+  const btnCycles = document.getElementById("btn-cycles");
 
   let view = "files";
   let nodeById = {};
   let indeg = {};
   let outdeg = {};
+  let cyclesOn = false;
 
+  // ---- view loading --------------------------------------------------
   function loadView(next) {
     view = next;
+    cyclesOn = false;
+    btnCycles.setAttribute("aria-pressed", "false");
+    banner.classList.add("hidden");
     const sub = payload[view];
     nodeById = Object.fromEntries(sub.nodes.map((n) => [n.id, n]));
 
     indeg = {};
     outdeg = {};
-    for (const n of sub.nodes) {
-      indeg[n.id] = 0;
-      outdeg[n.id] = 0;
-    }
-    for (const e of sub.edges) {
+    sub.nodes.forEach((n) => ((indeg[n.id] = 0), (outdeg[n.id] = 0)));
+    sub.edges.forEach((e) => {
       if (outdeg[e.source] !== undefined) outdeg[e.source]++;
       if (indeg[e.target] !== undefined) indeg[e.target]++;
-    }
+    });
 
     const maxLoc = Math.max(1, ...sub.nodes.map((n) => n.loc || 1));
     const sizeFor = (loc) => 12 + 44 * Math.sqrt((loc || 1) / maxLoc);
@@ -116,32 +164,93 @@
       })),
     ];
 
+    loading.classList.remove("hidden");
     cy.elements().remove();
     cy.add(elements);
-    cy.layout({
-      name: "cose",
-      animate: false,
-      nodeRepulsion: 7000,
-      idealEdgeLength: 80,
-      componentSpacing: 90,
-      gravity: 0.3,
-    }).run();
-    cy.fit(undefined, 40);
+    const layout = cy.layout(layoutOptions());
+    layout.one("layoutstop", () => {
+      cy.fit(undefined, 40);
+      loading.classList.add("hidden");
+    });
+    layout.run();
+    // Safety: never leave the overlay up if layoutstop doesn't fire.
+    setTimeout(() => loading.classList.add("hidden"), 4000);
 
-    if (view === "files") {
-      stats.innerHTML =
-        `<b>${payload.stats.files}</b> files · <b>${payload.stats.fileEdges}</b> deps · ` +
-        `<b>${payload.stats.loc.toLocaleString()}</b> lines`;
-    } else {
-      stats.innerHTML =
-        `<b>${payload.stats.symbols}</b> symbols · <b>${payload.stats.calls}</b> calls`;
-    }
+    stats.innerHTML =
+      view === "files"
+        ? `<b>${payload.stats.files}</b> files · <b>${payload.stats.fileEdges}</b> deps · <b>${payload.stats.loc.toLocaleString()}</b> lines`
+        : `<b>${payload.stats.symbols}</b> symbols · <b>${payload.stats.calls}</b> calls`;
+
+    sidebarTitle.textContent = view === "files" ? "Files" : "Symbols";
     search.value = "";
+    buildList(sub.nodes);
     renderLegend();
+    clearHighlight();
   }
 
+  // ---- sidebar list --------------------------------------------------
+  function buildList(nodes) {
+    const sorted = [...nodes].sort((a, b) =>
+      (view === "files" ? a.path : a.label).localeCompare(view === "files" ? b.path : b.label)
+    );
+    list.innerHTML = "";
+    for (const n of sorted) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.dataset.id = n.id;
+      li.title = view === "files" ? n.path : `${n.label}  (${n.file}:${n.line})`;
+      const color = view === "files" ? groupColor[n.group] : kindColor[n.kind];
+      li.innerHTML =
+        `<span class="dot" style="background:${color}"></span>` +
+        `<span class="name">${esc(n.label)}</span>` +
+        `<span class="sub">${indeg[n.id]}</span>`;
+      li.addEventListener("click", () => selectNode(n.id, true));
+      list.appendChild(li);
+    }
+    sidebarCount.textContent = sorted.length;
+  }
+
+  function visibleItems() {
+    return [...list.querySelectorAll("li")].filter((li) => li.style.display !== "none");
+  }
+
+  // ---- selection & highlight ----------------------------------------
   function clearHighlight() {
     cy.elements().removeClass("faded highlight");
+    list.querySelectorAll("li[aria-selected='true']").forEach((li) => {
+      li.setAttribute("aria-selected", "false");
+      li.classList.remove("sel");
+    });
+  }
+
+  function selectNode(id, center) {
+    const n = nodeById[id];
+    if (!n) return;
+    showDetail(n);
+
+    if (!cyclesOn) {
+      cy.elements().removeClass("faded highlight");
+      const node = cy.getElementById(id);
+      cy.elements().addClass("faded");
+      node.closedNeighborhood().removeClass("faded").addClass("highlight");
+      if (center) cy.animate({ center: { eles: node }, zoom: Math.max(cy.zoom(), 0.8) }, { duration: 250 });
+    }
+
+    list.querySelectorAll("li[aria-selected='true']").forEach((li) => {
+      li.setAttribute("aria-selected", "false");
+      li.classList.remove("sel");
+    });
+    const li = list.querySelector(`li[data-id="${cssEsc(id)}"]`);
+    if (li) {
+      li.setAttribute("aria-selected", "true");
+      li.classList.add("sel");
+      li.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function editorLink(file, line) {
+    return `vscode://file/${root}/${file}:${line || 1}`;
   }
 
   function showDetail(n) {
@@ -152,6 +261,7 @@
       panelBody.innerHTML = `
         <h2>${esc(n.label)}</h2>
         <div class="dir">${esc(n.path)}</div>
+        <a class="open-editor" href="${editorLink(n.path, 1)}">Open in VS Code ↗</a>
         <div class="metrics">
           <div class="metric"><div class="n">${n.loc}</div><div class="k">lines</div></div>
           <div class="metric"><div class="n">${indeg[n.id]}</div><div class="k">used by</div></div>
@@ -162,6 +272,7 @@
       panelBody.innerHTML = `
         <h2>${esc(n.label)} <span class="badge ${n.kind}">${n.kind}</span></h2>
         <div class="dir">${esc(n.file)}:${n.line}${n.exported ? " · exported" : ""}</div>
+        <a class="open-editor" href="${editorLink(n.file, n.line)}">Open in VS Code ↗</a>
         <div class="metrics">
           <div class="metric"><div class="n">${n.loc}</div><div class="k">lines</div></div>
           <div class="metric"><div class="n">${indeg[n.id]}</div><div class="k">called by</div></div>
@@ -171,23 +282,120 @@
     panel.classList.remove("hidden");
   }
 
-  cy.on("tap", "node", (evt) => {
-    const node = evt.target;
-    showDetail(nodeById[node.id()]);
-    clearHighlight();
-    cy.elements().addClass("faded");
-    node.closedNeighborhood().removeClass("faded").addClass("highlight");
-  });
+  // ---- cycle detection (iterative Tarjan SCC) -----------------------
+  function findCycleMembers() {
+    const sub = payload[view];
+    const adj = {};
+    sub.nodes.forEach((n) => (adj[n.id] = []));
+    sub.edges.forEach((e) => {
+      if (adj[e.source]) adj[e.source].push(e.target);
+    });
 
-  cy.on("tap", (evt) => {
-    if (evt.target === cy) {
-      panel.classList.add("hidden");
-      clearHighlight();
+    let idx = 0;
+    const index = {};
+    const low = {};
+    const onStack = {};
+    const stack = [];
+    const inCycle = new Set();
+
+    function strongconnect(v0) {
+      const work = [[v0, 0]];
+      while (work.length) {
+        const frame = work[work.length - 1];
+        const node = frame[0];
+        if (frame[1] === 0) {
+          index[node] = low[node] = idx++;
+          stack.push(node);
+          onStack[node] = true;
+        }
+        let recursed = false;
+        const neighbors = adj[node];
+        for (let i = frame[1]; i < neighbors.length; i++) {
+          const w = neighbors[i];
+          if (index[w] === undefined) {
+            frame[1] = i + 1;
+            work.push([w, 0]);
+            recursed = true;
+            break;
+          } else if (onStack[w]) {
+            low[node] = Math.min(low[node], index[w]);
+          }
+        }
+        if (recursed) continue;
+        if (low[node] === index[node]) {
+          const comp = [];
+          let w;
+          do {
+            w = stack.pop();
+            onStack[w] = false;
+            comp.push(w);
+          } while (w !== node);
+          if (comp.length > 1) comp.forEach((c) => inCycle.add(c));
+        }
+        work.pop();
+        if (work.length) {
+          const parent = work[work.length - 1][0];
+          low[parent] = Math.min(low[parent], low[node]);
+        }
+      }
     }
-  });
 
+    sub.nodes.forEach((n) => {
+      if (index[n.id] === undefined) strongconnect(n.id);
+    });
+    return inCycle;
+  }
+
+  function toggleCycles() {
+    cyclesOn = !cyclesOn;
+    btnCycles.setAttribute("aria-pressed", String(cyclesOn));
+    cy.elements().removeClass("cycle faded highlight");
+    if (!cyclesOn) {
+      showBanner("");
+      return;
+    }
+    const members = findCycleMembers();
+    if (members.size === 0) {
+      showBanner("✓ No circular dependencies found");
+      cyclesOn = false;
+      btnCycles.setAttribute("aria-pressed", "false");
+      return;
+    }
+    cy.batch(() => {
+      cy.elements().addClass("faded");
+      cy.nodes().forEach((node) => {
+        if (members.has(node.id())) node.removeClass("faded").addClass("cycle");
+      });
+      cy.edges().forEach((edge) => {
+        if (members.has(edge.source().id()) && members.has(edge.target().id())) {
+          edge.removeClass("faded").addClass("cycle");
+        }
+      });
+    });
+    showBanner(`⚠ ${members.size} ${view === "files" ? "files" : "symbols"} in circular dependencies`);
+  }
+
+  let bannerTimer;
+  function showBanner(msg) {
+    clearTimeout(bannerTimer);
+    if (!msg) {
+      banner.classList.add("hidden");
+      return;
+    }
+    banner.textContent = msg;
+    banner.classList.remove("hidden");
+    if (msg.startsWith("✓")) bannerTimer = setTimeout(() => banner.classList.add("hidden"), 3000);
+  }
+
+  // ---- search --------------------------------------------------------
   search.addEventListener("input", () => {
     const q = search.value.trim().toLowerCase();
+    list.querySelectorAll("li").forEach((li) => {
+      const n = nodeById[li.dataset.id];
+      const hay = (view === "files" ? n.path : n.label + " " + n.file).toLowerCase();
+      li.style.display = !q || hay.includes(q) ? "" : "none";
+    });
+    if (cyclesOn) return;
     if (!q) {
       clearHighlight();
       return;
@@ -204,18 +412,76 @@
     });
   });
 
-  // View toggle.
+  // ---- events --------------------------------------------------------
+  cy.on("tap", "node", (e) => selectNode(e.target.id(), false));
+  cy.on("tap", (e) => {
+    if (e.target === cy && !cyclesOn) {
+      panel.classList.add("hidden");
+      clearHighlight();
+    }
+  });
+
+  document.getElementById("panel-close").onclick = () => {
+    panel.classList.add("hidden");
+    if (!cyclesOn) clearHighlight();
+  };
+
   document.querySelectorAll("#toggle button").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.classList.contains("active")) return;
-      document.querySelectorAll("#toggle button").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll("#toggle button").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-pressed", "false");
+      });
       btn.classList.add("active");
+      btn.setAttribute("aria-pressed", "true");
       panel.classList.add("hidden");
       loadView(btn.dataset.view);
     });
   });
 
-  // Legend (only meaningful in Symbols view).
+  btnCycles.addEventListener("click", toggleCycles);
+  document.getElementById("btn-fit").addEventListener("click", () => cy.fit(undefined, 40));
+  document.getElementById("btn-theme").addEventListener("click", () => {
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem(THEME_KEY, next);
+    syncThemeIcon();
+    cy.style(buildStyle()).update();
+  });
+
+  // ---- keyboard ------------------------------------------------------
+  let focusIdx = -1;
+  list.addEventListener("keydown", (e) => {
+    const items = visibleItems();
+    if (!items.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      focusIdx += e.key === "ArrowDown" ? 1 : -1;
+      focusIdx = Math.max(0, Math.min(items.length - 1, focusIdx));
+      selectNode(items[focusIdx].dataset.id, true);
+    } else if (e.key === "Enter" && focusIdx >= 0 && focusIdx < items.length) {
+      selectNode(items[focusIdx].dataset.id, true);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") {
+      if (e.key === "Escape") e.target.blur();
+      return;
+    }
+    if (e.key === "/") {
+      e.preventDefault();
+      search.focus();
+    } else if (e.key === "f" || e.key === "F") {
+      cy.fit(undefined, 40);
+    } else if (e.key === "Escape") {
+      panel.classList.add("hidden");
+      if (!cyclesOn) clearHighlight();
+    }
+  });
+
+  // ---- legend & hint -------------------------------------------------
   let legendEl;
   function renderLegend() {
     if (legendEl) legendEl.remove();
@@ -225,7 +491,7 @@
     legendEl.innerHTML = Object.entries(kindColor)
       .map(([k, c]) => `<span><i style="background:${c}"></i>${k}</span>`)
       .join("");
-    document.getElementById("stage").appendChild(legendEl);
+    document.getElementById("graph-wrap").appendChild(legendEl);
   }
 
   function esc(s) {
@@ -233,12 +499,16 @@
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
     );
   }
+  function cssEsc(s) {
+    return window.CSS && CSS.escape ? CSS.escape(s) : String(s).replace(/["\\]/g, "\\$&");
+  }
 
+  // ---- go ------------------------------------------------------------
   loadView("files");
 
   const hint = document.createElement("div");
   hint.id = "hint";
-  hint.textContent = "Toggle Files / Symbols · click a node to trace its dependencies";
-  document.getElementById("stage").appendChild(hint);
+  hint.textContent = "Pick from the list or click a node · press / to search, F to fit";
+  document.getElementById("graph-wrap").appendChild(hint);
   setTimeout(() => hint.remove(), 6000);
 })();
