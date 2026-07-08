@@ -1,4 +1,4 @@
-# codeatlas
+# codescope
 
 **See any TypeScript/JavaScript codebase as an interactive map.**
 
@@ -7,7 +7,7 @@ depend on each other — running locally in your browser. No accounts, no cloud,
 config.
 
 ```bash
-npx codeatlas
+npx codescope
 ```
 
 That's it. It scans the current directory and opens the map in your browser.
@@ -23,7 +23,7 @@ interactive source explorer — was **archived in 2021**.
 together" tools are gone, right as AI-assisted development makes landing in
 unfamiliar code the norm.
 
-`codeatlas` brings that capability back as a small, local, zero-config CLI —
+`codescope` brings that capability back as a small, local, zero-config CLI —
 built on the TypeScript compiler, so it understands your imports for real instead
 of grepping for them.
 
@@ -42,13 +42,13 @@ of grepping for them.
 
 ```bash
 # map the current directory
-npx codeatlas
+npx codescope
 
 # map a specific project
-npx codeatlas ./path/to/project
+npx codescope ./path/to/project
 
 # pick a port, don't auto-open a browser, and dump the graph as JSON
-npx codeatlas . --port 5000 --no-open --out graph.json
+npx codescope . --port 5000 --no-open --out graph.json
 ```
 
 | Option | Description |
@@ -62,13 +62,13 @@ npx codeatlas . --port 5000 --no-open --out graph.json
 ## Install globally (optional)
 
 ```bash
-npm install -g codeatlas
-codeatlas
+npm install -g codescope
+codescope
 ```
 
 ## How it works
 
-`codeatlas` loads your project with the TypeScript compiler API (via `ts-morph`),
+`codescope` loads your project with the TypeScript compiler API (via `ts-morph`),
 walks every source file, and resolves each `import` / `export ... from` to the
 file it actually points at. The result is a directed graph you explore in a local
 web viewer rendered with [Cytoscape.js](https://js.cytoscape.org/). No language
@@ -76,7 +76,7 @@ server, no database, no build step in your project.
 
 ## Roadmap
 
-`codeatlas` maps both the **file dependency graph** and the **symbol call graph**.
+`codescope` maps both the **file dependency graph** and the **symbol call graph**.
 Next up, going deeper toward what made Sourcetrail special:
 
 - [x] **Symbol-level call graph** — functions/classes/methods as nodes, calls & `new` as edges
@@ -93,9 +93,9 @@ Ideas and PRs welcome — see below.
 
 ```bash
 git clone <this-repo>
-cd codeatlas
+cd codescope
 npm install
-npm run dev -- .        # run against codeatlas itself
+npm run dev -- .        # run against codescope itself
 ```
 
 The codebase is small and deliberately dependency-light. Good first issues will

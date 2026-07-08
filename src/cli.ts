@@ -28,10 +28,10 @@ function parseArgs(argv: string[]): Args {
 }
 
 const HELP = `
-codeatlas — see any TypeScript/JavaScript codebase as an interactive map
+codescope — see any TypeScript/JavaScript codebase as an interactive map
 
 Usage:
-  codeatlas [dir] [options]
+  codescope [dir] [options]
 
 Arguments:
   dir              Project directory to map (default: current directory)
@@ -51,7 +51,7 @@ async function main() {
   }
 
   const root = path.resolve(args.dir);
-  console.log(`\ncodeatlas: scanning ${root} ...`);
+  console.log(`\ncodescope: scanning ${root} ...`);
 
   const started = Date.now();
   const graph = indexProject({ root });

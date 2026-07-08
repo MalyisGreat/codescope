@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "codeatlas",
+      "name": "codescope",
       "runtimeExecutable": "node",
       "runtimeArgs": ["dist/cli.js", ".", "--no-open", "--port", "4111"],
       "port": 4111

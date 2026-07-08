@@ -1,10 +1,10 @@
 {
-  "name": "codeatlas",
+  "name": "codescope",
   "version": "0.1.0",
   "description": "See any TypeScript/JavaScript codebase as an interactive map. A local, zero-config successor to Sourcetrail.",
   "type": "module",
   "bin": {
-    "codeatlas": "dist/cli.js"
+    "codescope": "dist/cli.js"
   },
   "files": [
     "dist",
